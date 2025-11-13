@@ -6,12 +6,18 @@
 
 ## Table of Contents
 
-1. Beyond Vanilla Training Loops
-2. Deep Dive: Optimization Algorithms (SGD vs. Adam)
-3. The Overfitting Problem and Regularization
-4. Lab: Building a Professional Training Pipeline with Early Stopping
+1. The Bias-Variance Tradeoff: Understanding Model Health
+2. Advanced Regularization Techniques: Dropout & Batch Normalization
+3. Hyperparameter Tuning & Cross-Validation
+4. Lab: The Optimization Challenge
 5. Wrap-Up and Reflection
 6. Resources
+
+---
+
+## Module Overview
+
+Strengthen your deep learning skills by exploring techniques to improve model performance and reliability. You’ll apply regularization methods like dropout, batch normalization, and early stopping, experiment with hyperparameter tuning and cross-validation, and evaluate strategies to balance overfitting and underfitting.
 
 ---
 
@@ -19,10 +25,9 @@
 
 By the end of this module, participants will be able to:
 
-1. **Diagnose** model performance issues (underfitting vs. overfitting) by interpreting training and validation loss curves.
-2. **Compare and contrast** advanced optimization algorithms (Momentum, RMSProp, Adam) against standard Stochastic Gradient Descent (SGD).
-3. **Implement** regularization techniques in PyTorch, specifically **Dropout** layers and **L2 Weight Decay**, to improve model generalization.
-4. **Construct** a robust training loop that includes validation phases, metric tracking, and **Early Stopping** to save optimal model states.
+1. **Evaluate** training strategies by diagnosing overfitting versus underfitting using loss curves and the bias-variance tradeoff framework.
+2. **Apply** advanced regularization techniques—specifically **Dropout**, **Batch Normalization**, and **Early Stopping**—within PyTorch architectures to prevent model memorization.
+3. **Perform** rigorous model validation using **K-Fold Cross-Validation** and systematic **Hyperparameter Tuning** to identify optimal configuration sets.
 
 ---
 
@@ -30,67 +35,207 @@ By the end of this module, participants will be able to:
 
 | Segment | Topic | Duration (minutes) |
 | :--- | :--- | :--- |
-| 1 | The Overfitting Problem and Regularization Theories (L1/L2, Dropout) | 25 |
-| 2 | Deep Dive: Optimization Algorithms (How Adam works) | 20 |
-| 3 | Lab: Building a Professional Training Pipeline | 60 |
-| 4 | Wrap-Up and Reflection | 15 |
+| 1 | Diagnosing Model Health: Overfitting vs. Underfitting | 20 |
+| 2 | Regularization Toolkit: Dropout, Batch Norm, Early Stopping | 40 |
+| 3 | Optimization Strategies: Tuning & Cross-Validation | 20 |
+| 4 | Lab: The Optimization Challenge | 30 |
+| 5 | Wrap-Up and Reflection | 10 |
 
 ---
 
-## 1. The Overfitting Problem and Regularization (25 min)
+## 1. Diagnosing Model Health: Overfitting vs. Underfitting (20 min)
 
-* **The Capacity vs. Generalization Trade-off:**
-    * Discuss how deeper networks (more parameters) can easily "memorize" training data.
-    * *Visual Symptom:* Training loss continues to decrease, while validation loss begins to increase (the "U-shape" curve).
-* **Regularization Techniques (The Cure):**
-    * **L2 Regularization (Weight Decay):** Penalizing large weights in the loss function. In PyTorch, this is handled directly in the optimizer: `optim.Adam(model.parameters(), lr=0.001, weight_decay=1e-5)`.
-    * **Dropout:** Randomly "killing" neurons during training (setting their output to 0) to force the network to learn redundant representations.
-        * *Key concept:* Dropout is only active during `.train()` mode and automatically disabled during `.eval()` mode.
+Before optimizing, we must diagnose. A model isn't just "bad"; it usually suffers from one of two specific pathologies: **Underfitting** (High Bias) or **Overfitting** (High Variance).
 
-## 2. Deep Dive: Optimization Algorithms (20 min)
+### Visualizing the Problem
 
-* **Limitations of vanilla SGD:** Getting stuck in local minima or saddle points; slow convergence on diverse feature scales.
-* **Momentum:** Accumulating previous gradients to "roll" over small bumps in the loss landscape.
-* **Adaptive Learning Rates (Adam - Adaptive Moment Estimation):**
-    * Why it's the default choice: It maintains individual learning rates for each parameter.
-    * *Mechanism:* Tracks both the average of gradients (like momentum) and the average of squared gradients (to scale learning rates based on variance).
+We use training and validation loss curves to diagnose the issue.
 
-## 3. Lab: Building a Professional Training Pipeline (60 min)
+```mermaid
+graph TD
+    A[Start Training] --> B{Check Loss Curves}
+    B -->|High Train Loss & High Val Loss| C[Underfitting]
+    B -->|Low Train Loss & High Val Loss| D[Overfitting]
+    B -->|Low Train Loss & Low Val Loss| E[Good Fit]
+    
+    C --> F[Solution: Increase Model Complexity]
+    D --> G[Solution: Add Regularization / More Data]
+````
 
-**Objective:** Move beyond simple scripts and build a reusable, robust training function for CIFAR-10 (or FashionMNIST) that prevents overfitting.
+### The Loss Curve Signature
 
-**Core Tasks:**
+  * **Underfitting:** The model is too simple to capture the underlying pattern. Both training and validation errors are high.
+  * **Overfitting:** The model has memorized the training noise rather than the signal. Training error is near zero, but validation error skyrockets (the "U-shape" curve).
 
-1.  **Data Setup with Validation Split:**
-    * Ensure students don't just have Train/Test. They *must* create a validation set from the training data for hyperparameter tuning during training.
-    * *Tool:* `torch.utils.data.random_split`.
+-----
 
-2.  **Implementing Regularization:**
-    * Define a deeper CNN (prone to overfitting) and insert `nn.Dropout(p=0.5)` layers between fully connected layers.
-    * Use `optim.Adam` with a small `weight_decay` (e.g., 1e-4).
+## 2\. Regularization Toolkit (40 min)
 
-3.  **The "Pro" Training Loop:**
-    * Create a function `train_model(model, train_loader, val_loader, optimizer, epochs, patience)`:
-        * **Metric Tracking:** Initialize lists to store train_loss, val_loss, train_acc, val_acc for every epoch.
-        * **Validation Phase:** After every training epoch, switch to `model.eval()` and `torch.no_grad()` to compute metrics on the validation set.
-        * **Model Checkpointing:** If the current epoch's validation accuracy is better than the best seen so far, save the model state: `torch.save(model.state_dict(), 'best_model.pth')`.
-        * **Early Stopping:** If validation loss hasn't improved for `patience` epochs, stop training immediately to save compute resources.
+Regularization is the set of strategies designed specifically to reduce overfitting by constraining the model's capacity.
 
-4.  **Visualization:**
-    * Plot the training vs. validation loss curves. Successfully completed labs should show these two curves staying relatively close together due to regularization.
+### A. Dropout
 
-## 4. Wrap-Up and Reflection (15 min)
+Dropout randomly "zeros out" a percentage of neurons during training. This forces the network to learn redundant representations and prevents reliance on any single neuron.
+
+```mermaid
+graph LR
+    subgraph Standard Network
+    A[Input] --> H1[Hidden 1]
+    A --> H2[Hidden 2]
+    A --> H3[Hidden 3]
+    H1 --> O[Output]
+    H2 --> O
+    H3 --> O
+    end
+
+    subgraph With Dropout
+    AA[Input] --> HH1[Hidden 1]
+    AA --> HH2[X - Dropped]
+    AA --> HH3[Hidden 3]
+    HH1 --> OO[Output]
+    HH3 --> OO
+    end
+    
+    style HH2 fill:#ffcccc,stroke:#ff0000
+```
+
+**PyTorch Implementation:**
+
+```python
+import torch.nn as nn
+
+class RegularizedNet(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.fc1 = nn.Linear(784, 256)
+        # Dropout is typically placed AFTER the activation
+        self.dropout = nn.Dropout(p=0.5) # 50% probability of zeroing a neuron
+        self.fc2 = nn.Linear(256, 10)
+    
+    def forward(self, x):
+        x = torch.relu(self.fc1(x))
+        x = self.dropout(x) # Active during train(), inactive during eval()
+        x = self.fc2(x)
+        return x
+```
+
+### B. Batch Normalization
+
+Batch Norm standardizes the inputs to a layer for each mini-batch. It stabilizes learning and significantly speeds up convergence.
+
+**Key Mechanic:** It learns two parameters per feature: Scale ($\gamma$) and Shift ($\beta$), allowing the network to undo the normalization if necessary.
+
+```python
+# Batch Norm is typically placed BEFORE the activation
+self.fc1 = nn.Linear(784, 256)
+self.bn1 = nn.BatchNorm1d(256) # 1d for linear layers, 2d for images
+
+def forward(self, x):
+    x = self.fc1(x)
+    x = self.bn1(x)
+    x = torch.relu(x) # Activation comes after BN
+    return x
+```
+
+### C. Early Stopping
+
+Why train for 100 epochs if the best validation loss occurred at epoch 40? Early stopping monitors validation loss and halts training when it stops improving.
+
+```python
+class EarlyStopper:
+    def __init__(self, patience=5, min_delta=0):
+        self.patience = patience
+        self.counter = 0
+        self.best_loss = float('inf')
+
+    def early_stop(self, val_loss):
+        if val_loss < self.best_loss:
+            self.best_loss = val_loss
+            self.counter = 0
+        elif val_loss > (self.best_loss + self.min_delta):
+            self.counter += 1
+            if self.counter >= self.patience:
+                return True
+        return False
+```
+
+-----
+
+## 3\. Optimization Strategies: Tuning & Cross-Validation (20 min)
+
+### Hyperparameter Tuning
+
+The "magic numbers" (Learning Rate, Batch Size, Dropout Rate) govern performance.
+
+1.  **Grid Search:** Exhaustively trying every combination (computationally expensive).
+2.  **Random Search:** Randomly sampling combinations (often more efficient).
+
+### K-Fold Cross-Validation
+
+When data is scarce, a single Train/Test split might be biased. K-Fold splits data into $K$ subsets and rotates the validation set $K$ times.
+
+```mermaid
+sequenceDiagram
+    participant D as Full Dataset
+    participant F1 as Fold 1
+    participant F2 as Fold 2
+    participant F3 as Fold 3
+    
+    D->>F1: Train on B+C, Validate on A
+    D->>F2: Train on A+C, Validate on B
+    D->>F3: Train on A+B, Validate on C
+    Note right of F3: Final Score = Average(F1, F2, F3)
+```
+
+**PyTorch Pseudo-code:**
+
+```python
+from sklearn.model_selection import KFold
+
+kfold = KFold(n_splits=5, shuffle=True)
+for fold, (train_ids, val_ids) in enumerate(kfold.split(dataset)):
+    # Sample elements using SubSetRandomSampler
+    train_subsampler = torch.utils.data.SubsetRandomSampler(train_ids)
+    val_subsampler = torch.utils.data.SubsetRandomSampler(val_ids)
+    
+    # Reset model weights for each fold!
+    model = MyModel() 
+    # ... Train and record validation accuracy ...
+```
+
+-----
+
+## 4\. Lab: The Optimization Challenge (30 min)
+
+**Objective:** You are given a "broken" model that massively overfits a small dataset. Your goal is to fix it without getting more data.
+
+**Scenario:**
+
+  * **Dataset:** A small subset (10%) of FashionMNIST.
+  * **Baseline Model:** A massive fully connected network (2048 neurons -\> 2048 neurons) with no regularization.
+  * **Baseline Performance:** Training Acc: \~99%, Validation Acc: \~72%.
+
+**Tasks:**
+
+1.  **Implement Batch Normalization:** Add `nn.BatchNorm1d` layers.
+2.  **Implement Dropout:** Add `nn.Dropout(0.5)` layers.
+3.  **Tune Learning Rate:** Experiment with `0.1`, `0.01`, and `0.001`.
+4.  **Result:** Close the generalization gap. (Target: Validation Acc \> 82%).
+
+-----
+
+## 5\. Wrap-Up and Reflection (10 min)
 
 **Reflection Questions:**
 
-1.  Why is it critical to use `model.eval()` during validation? What specifically changes in the network's behavior? (Hint: Dropout and Batch Normalization).
-2.  If your training loss is high and your validation loss is also high, do you need more regularization or a more complex model?
-3.  Why does **Early Stopping** act as a form of regularization itself?
+1.  Why does **Dropout** work better on large networks than small ones?
+2.  If **Batch Normalization** helps the model learn faster, why might we still use **Dropout** alongside it?
+3.  In **Cross-Validation**, why is it critical to reset the model weights between folds?
 
----
+-----
 
-## 5. Resources
+## 6\. Resources
 
-* [Sebastian Ruder's Overview of Gradient Descent Algorithms](https://ruder.io/optimizing-gradient-descent/) (Standard reference for optimizer deep dives).
-* [PyTorch documentation on `optim`](https://pytorch.org/docs/stable/optim.html).
-* [Visualizing the Loss Landscape of Neural Nets](https://losslandscape.com/).
+  * [PyTorch Regularization Tutorial](https://pytorch.org/tutorials/recipes/recipes/tuning_guide.html)
+  * [Visualizing Generalization (OpenAI)](https://openai.com/research)
+  * [Paper: Batch Normalization: Accelerating Deep Network Training](https://arxiv.org/abs/1502.03167)
