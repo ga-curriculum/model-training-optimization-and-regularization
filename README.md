@@ -205,7 +205,7 @@ for fold, (train_ids, val_ids) in enumerate(kfold.split(dataset)):
 
 -----
 
-## 4\. Lab: The Optimization Challenge (30 min)
+## 4\. Review Session: The Optimization Challenge (30 min)
 
 **Objective:** You are given a "broken" model that massively overfits a small dataset. Your goal is to fix it without getting more data.
 
